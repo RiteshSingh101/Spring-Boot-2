@@ -3,11 +3,23 @@ package com.mca.controller;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Example;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.mca.dto.FilterDTO;
+import com.mca.dto.ProductDTO;
 import com.mca.entity.Product;
 import com.mca.repo.ProductRepo;
 
@@ -26,11 +38,96 @@ public class ProductController {
 	public Product fetchById(@RequestParam Integer id) {
 		Optional<Product> opt = repo.findById(id);
 		
+//		if(opt.isPresent()) {
+//			Product product = opt.get();
+//			return product;
+//		}
+//		
+//		throw new RuntimeException("Product not found");
+		
+		return repo.findById(id).orElseThrow(() -> new RuntimeException("Product Not found "));
+	}
+	
+	@PostMapping("/save")
+	public Product saveProduct(@RequestBody Product product) {
+		Product saved = repo.save(product);
+		return saved;
+	}
+	
+	
+	@PutMapping("/update/{id}")
+	public String update(@PathVariable Integer id, @RequestBody ProductDTO dto) {
+		
+		Optional<Product> opt = repo.findById(id);
+		
 		if(opt.isPresent()) {
 			Product product = opt.get();
-			return product;
+			product.setName(dto.getName());
+			product.setPrice(dto.getPrice());
+			product.setDescription(dto.getDescription());
+			product.setUnits(dto.getUnits());
+			
+			repo.save(product);
+		}
+		return "product updated";
+	}
+	
+	public String delete(@RequestParam Integer pid) {
+		repo.deleteById(pid);
+		return "Deleted";
+	}
+	
+	@GetMapping("/page")
+	public Page<Product> fetchByPage(@RequestParam Integer pageNumber,
+			@RequestParam(required = false, defaultValue = "10") Integer pageSize) {
+
+		//pageNumber -1 means Spring Data JPA starts counting pages from 0.
+		Pageable pageable = PageRequest.of(pageNumber - 1, pageSize);
+		// pageNumber = 2 ---> PageRequest.of(1,5)
+		// which means Second page 5 records per page
+
+		Page<Product> all = repo.findAll(pageable);
+
+		return all;
+		//Return Page Object
+	}
+	
+	@GetMapping("/sort")
+	public List<Product> sortProduct(@RequestParam String sort, 
+			@RequestParam(required= false, defaultValue = "asc") String order){
+		
+		List<Product> products = null;
+		//Entity ke field ka naam pass karenge. Jaise id, name, price, units, etc. 
+		//Sort.by(sort) us field ke basis par sorting karta hai.
+		if(order.equals("desc")) {
+			products = repo.findAll(Sort.by(sort).descending());
+		} else {
+			products = repo.findAll(Sort.by(sort));//ascending
 		}
 		
-		throw new RuntimeException("Product not found");
+		return products;
 	}
+	
+	@GetMapping("/filter")         //Spring sees:@RequestBody FilterDTO dto 
+									//and converts JSON into Java object.
+	public List<Product> filterProduct(@RequestBody FilterDTO dto){
+		
+		// Json {    "name":"MacBook Pro"}
+//	Java object	FilterDTO dto = new FilterDTO();
+//		dto.setName("MacBook Pro");
+//		dto.setPrice(null);
+//		dto.setUnits(null);
+		
+		Product product = new Product();
+		
+		BeanUtils.copyProperties(dto, product);
+		
+		Example<Product> of = Example.of(product);
+		
+		List<Product> all = repo.findAll(of);
+		
+		return all;
+		
+	}
+
 }
