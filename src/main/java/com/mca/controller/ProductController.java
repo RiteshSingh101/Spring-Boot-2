@@ -51,6 +51,10 @@ public class ProductController {
 	@PostMapping("/save")
 	public Product saveProduct(@RequestBody Product product) {
 		Product saved = repo.save(product);
+		
+//		ResponseEntity<Product> re = ResponseEntity.status(HttpStatus.CREATED).body(product);
+//
+//		ResponseEntity<Product> ok = ResponseEntity.ok(product);
 		return saved;
 	}
 	
@@ -119,15 +123,44 @@ public class ProductController {
 //		dto.setUnits(null);
 		
 		Product product = new Product();
-		
-		BeanUtils.copyProperties(dto, product);
+		// before dto.name = MacBook Pro product.name = null
+		BeanUtils.copyProperties(dto, product); //BeanUtils.copyProperties(source, target);
+		//after product.name = MacBook Pro
 		
 		Example<Product> of = Example.of(product);
+		//Create an Example object using the product object.
 		
 		List<Product> all = repo.findAll(of);
 		
 		return all;
 		
+	}
+	
+	
+	@GetMapping("/byprice")
+	public List<Product> fetchByPrice(@RequestParam Double price) {
+
+		List<Product> products = repo.getProductByPrice(price);
+
+		return products;
+	}
+	
+	@GetMapping("/range")
+	public List<Product> fetchByPriceRange(@RequestParam Double from, @RequestParam Double to) {
+
+//		List<Product> products = repo.getProductByPriceRange(from,to);
+
+		List<Product> products = repo.findByPriceBetween(from, to);
+
+		return products;
+	}
+
+	@GetMapping("/search")
+	public List<Product> byName(@RequestParam String s) {
+
+		List<Product> prods = repo.findByNameContainsAllIgnoreCase(s);
+
+		return prods;
 	}
 
 }
