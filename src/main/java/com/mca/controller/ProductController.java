@@ -10,11 +10,16 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -24,6 +29,7 @@ import com.mca.entity.Product;
 import com.mca.repo.ProductRepo;
 
 @RestController
+@RequestMapping("/product")
 public class ProductController {
 	
 	@Autowired
@@ -162,5 +168,31 @@ public class ProductController {
 
 		return prods;
 	}
-
+	
+	
+	@PostMapping(value = "/content", produces = {"application/xml","application/json"}, 
+			consumes = {"application/xml","application/json"})
+	public Product getProduct(@RequestBody Product product) {
+		System.out.println(product);
+		return product;
+	}
+	
+	@GetMapping("/exc")
+	public String exc() {
+		int a = 10/10;
+		//a.intValue();
+		return "Hello World!!!";
+	}
+	
+	@ExceptionHandler(ArithmeticException.class)
+	public ResponseEntity<String> handleArithmeticException(ArithmeticException e){
+		System.out.println("ArithmeticException Handled");
+		return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
+	}
+	
+	@ExceptionHandler(NullPointerException.class)
+	public ResponseEntity<String> handleNullPointerException(NullPointerException e){
+		System.out.println("NullPointerException Handled");
+		return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
+	}
 }

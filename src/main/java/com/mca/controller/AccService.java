@@ -27,7 +27,7 @@ public class AccService {
 		toAcc.setBalance(toAcc.getBalance() + amount);
 
 //		// exception
-//		int a = 10 / 0;
+		int a = 10 / 0;
 		
 		repo.save(toAcc);
 	}
